@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Wikipedia 辞典</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans JP"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f8fafc;
+            color: #1e293b;
+            /* スマホでタップした時のハイライトを消す */
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* スクロールバーのカスタマイズ (主にPC用) */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+        
+        /* 画面切り替えアニメーション */
+        .fade-in {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 記事内のリンクのスタイル */
+        #article-content a {
+            color: #2563eb;
+            text-decoration: none;
+            border-bottom: 1px solid #bfdbfe;
+            transition: all 0.2s;
+        }
+        #article-content a:hover, #article-content a:active {
+            color: #1e40af;
+            border-bottom-color: #2563eb;
+            background-color: #eff6ff;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans">
+
+    <!-- ヘッダー (スマホ最適化) -->
+    <header class="bg-white shadow-sm sticky top-0 z-10 pb-3 sm:pb-0">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex flex-col sm:flex-row gap-3 sm:gap-6 sm:items-center sm:justify-between">
+            
+            <!-- 上段: ロゴとナビゲーション (スマホ時) -->
+            <!-- sm:gap-8 を追加してPC表示時のロゴとボタンの隙間を確保 -->
+            <div class="flex items-center justify-between w-full sm:w-auto sm:gap-8">
+                <!-- ロゴ -->
+                <!-- shrink-0 と whitespace-nowrap を追加して文字被りを防止 -->
+                <div class="flex items-center gap-2 text-blue-600 cursor-pointer group shrink-0" onclick="goToHome()">
+                    <i data-lucide="book-open" class="w-6 h-6 sm:w-8 sm:h-8 group-hover:scale-110 transition-transform"></i>
+                    <h1 class="text-xl sm:text-2xl font-bold tracking-tight whitespace-nowrap">Wikipedia 辞典</h1>
+                </div>
+
+                <!-- ナビゲーション（戻る・進む・ホーム） -->
+                <div class="flex items-center border border-slate-200 rounded-full bg-slate-50 overflow-hidden shrink-0 shadow-sm">
+                    <button id="nav-back" disabled class="p-2 sm:p-2.5 text-slate-500 hover:text-blue-600 active:bg-blue-100 hover:bg-blue-50 disabled:opacity-30 disabled:bg-transparent disabled:text-slate-400 disabled:cursor-not-allowed transition-colors" title="戻る">
+                        <i data-lucide="chevron-left" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                    </button>
+                    <div class="w-px h-6 bg-slate-200"></div>
+                    <button id="nav-forward" disabled class="p-2 sm:p-2.5 text-slate-500 hover:text-blue-600 active:bg-blue-100 hover:bg-blue-50 disabled:opacity-30 disabled:bg-transparent disabled:text-slate-400 disabled:cursor-not-allowed transition-colors" title="進む">
+                        <i data-lucide="chevron-right" class="w-5 h-5 sm:w-6 sm:h-6"></i>
+                    </button>
+                    <div class="w-px h-6 bg-slate-200"></div>
+                    <button onclick="goToHome()" class="p-2 sm:p-2.5 text-slate-500 hover:text-blue-600 active:bg-blue-100 hover:bg-blue-50 transition-colors" title="ホーム">
+                        <i data-lucide="home" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- 下段(スマホ時) / 右側(PC時): 検索バー -->
+            <div class="w-full sm:w-auto flex-1 max-w-md relative">
+                <form id="search-form" class="relative flex items-center">
+                    <input 
+                        type="search" 
+                        id="search-input" 
+                        placeholder="調べたい言葉を入力..." 
+                        class="w-full pl-10 pr-12 py-2.5 sm:py-3 bg-slate-100 border-transparent rounded-full focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-200 transition-all shadow-inner outline-none text-base"
+                        required
+                    >
+                    <div class="absolute left-3.5 text-slate-400">
+                        <i data-lucide="search" class="w-5 h-5"></i>
+                    </div>
+                    <button 
+                        type="submit" 
+                        class="absolute right-1.5 p-2 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-blue-400 focus:ring-offset-1"
+                    >
+                        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-4 py-6 sm:py-8">
+        
+        <!-- 初期表示 / メッセージ表示エリア -->
+        <div id="message-area" class="flex flex-col items-center justify-center py-20 px-4 text-center text-slate-500">
+            <i data-lucide="library" class="w-14 h-14 sm:w-16 sm:h-16 mb-4 text-slate-300"></i>
+            <h2 class="text-lg sm:text-xl font-medium text-slate-600 mb-2">知の海へようこそ</h2>
+            <p class="text-sm sm:text-base">上の検索バーから、気になる言葉を検索してみましょう。</p>
+        </div>
+
+        <!-- ローディングインジケーター（画面中央） -->
+        <div id="loading-area" class="hidden">
+            <div class="flex flex-col items-center justify-center h-[50vh] sm:h-[60vh]">
+                <div class="animate-spin rounded-full h-10 w-10 sm:h-12 sm:w-12 border-4 border-blue-200 border-t-blue-600 mb-4"></div>
+                <p class="text-slate-500 font-medium text-sm sm:text-base tracking-wider flex items-center">
+                    辞書を引いています<span class="inline-block w-4 sm:w-6 text-left animate-pulse">...</span>
+                </p>
+            </div>
+        </div>
+
+        <!-- 検索結果エリア -->
+        <div id="results-area" class="hidden">
+            <h2 id="results-title" class="text-base sm:text-lg font-bold text-slate-700 mb-4 sm:mb-6 border-b pb-2 px-1"></h2>
+            <div id="results-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                <!-- 結果カードがここに動的に追加されます -->
+            </div>
+        </div>
+
+        <!-- 記事詳細エリア (スマホ向けに余白調整) -->
+        <div id="article-area" class="hidden fade-in">
+            <div class="bg-white p-5 sm:p-8 rounded-xl sm:rounded-2xl shadow-sm border border-slate-100">
+                <h1 id="article-title" class="text-2xl sm:text-3xl md:text-4xl font-bold text-slate-800 mb-5 sm:mb-6 border-b border-slate-200 pb-3 sm:pb-4 leading-tight"></h1>
+                <div id="article-content" class="overflow-hidden break-words text-sm sm:text-base">
+                    <!-- 記事のHTMLがここに入ります -->
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- フッター -->
+    <footer class="bg-white border-t py-6 text-center text-xs sm:text-sm text-slate-500 mt-auto pb-safe">
+        <p>Data provided by <a href="https://ja.wikipedia.org/" target="_blank" rel="noopener noreferrer" class="text-blue-500 hover:underline">Wikipedia</a></p>
+    </footer>
+
+    <!-- JavaScript -->
+    <script>
+        // Lucideアイコンの初期化
+        lucide.createIcons();
+
+        const searchForm = document.getElementById('search-form');
+        const searchInput = document.getElementById('search-input');
+        const messageArea = document.getElementById('message-area');
+        const loadingArea = document.getElementById('loading-area');
+        const resultsArea = document.getElementById('results-area');
+        const resultsGrid = document.getElementById('results-grid');
+        const resultsTitle = document.getElementById('results-title');
+        
+        const articleArea = document.getElementById('article-area');
+        const articleTitle = document.getElementById('article-title');
+        const articleContent = document.getElementById('article-content');
+        
+        // ナビゲーション用要素
+        const navBackBtn = document.getElementById('nav-back');
+        const navForwardBtn = document.getElementById('nav-forward');
+
+        let lastSearchQuery = '';
+
+        // === 履歴（戻る・進む）管理 ===
+        const appHistory = [];
+        let historyIndex = -1;
+
+        function pushHistory(state) {
+            appHistory.splice(historyIndex + 1);
+            appHistory.push(state);
+            historyIndex++;
+            updateNavButtons();
+        }
+
+        function updateNavButtons() {
+            navBackBtn.disabled = historyIndex <= 0;
+            navForwardBtn.disabled = historyIndex >= appHistory.length - 1;
+        }
+
+        function goBack() {
+            if (historyIndex > 0) {
+                historyIndex--;
+                restoreState(appHistory[historyIndex]);
+                updateNavButtons();
+            }
+        }
+
+        function goForward() {
+            if (historyIndex < appHistory.length - 1) {
+                historyIndex++;
+                restoreState(appHistory[historyIndex]);
+                updateNavButtons();
+            }
+        }
+
+        function goToHome() {
+            if (appHistory[historyIndex]?.type === 'home') return;
+            searchInput.value = '';
+            
+            messageArea.classList.remove('hidden');
+            loadingArea.classList.add('hidden');
+            resultsArea.classList.add('hidden');
+            articleArea.classList.add('hidden');
+            
+            triggerFadeIn(messageArea);
+            pushHistory({ type: 'home' });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function triggerFadeIn(element) {
+            element.classList.remove('fade-in');
+            void element.offsetWidth; // アニメーションリセット
+            element.classList.add('fade-in');
+        }
+
+        function restoreState(state) {
+            loadingArea.classList.add('hidden');
+            
+            if (state.type === 'home') {
+                messageArea.classList.remove('hidden');
+                resultsArea.classList.add('hidden');
+                articleArea.classList.add('hidden');
+                searchInput.value = '';
+                triggerFadeIn(messageArea);
+            } 
+            else if (state.type === 'search') {
+                messageArea.classList.add('hidden');
+                resultsArea.classList.remove('hidden');
+                articleArea.classList.add('hidden');
+                
+                searchInput.value = state.query;
+                resultsTitle.textContent = `「${state.query}」の検索結果 (${state.count}件)`;
+                resultsGrid.innerHTML = state.html;
+                lucide.createIcons();
+                triggerFadeIn(resultsArea);
+            } 
+            else if (state.type === 'article') {
+                messageArea.classList.add('hidden');
+                resultsArea.classList.add('hidden');
+                articleArea.classList.remove('hidden');
+                
+                articleTitle.textContent = state.title;
+                articleContent.innerHTML = state.html;
+                processArticleLinks(); 
+                lucide.createIcons();
+                triggerFadeIn(articleArea);
+            }
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+
+        navBackBtn.addEventListener('click', goBack);
+        navForwardBtn.addEventListener('click', goForward);
+
+        // === Wikipedia API 検索関数 ===
+        async function searchWikipedia(query) {
+            const url = `https://ja.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query)}&prop=extracts&exchars=120&exintro=1&explaintext=1&format=json&origin=*`;
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('ネットワークエラーが発生しました');
+                const data = await response.json();
+                if (!data.query || !data.query.pages) return [];
+                const pages = Object.values(data.query.pages);
+                pages.sort((a, b) => a.index - b.index);
+                return pages;
+            } catch (error) {
+                console.error('API Error:', error);
+                throw error;
+            }
+        }
+
+        function showMessage(icon, title, text) {
+            messageArea.innerHTML = `
+                <i data-lucide="${icon}" class="w-14 h-14 sm:w-16 sm:h-16 mb-4 text-slate-300"></i>
+                <h2 class="text-lg sm:text-xl font-medium text-slate-600 mb-2">${title}</h2>
+                <p class="text-sm sm:text-base">${text}</p>
+            `;
+            lucide.createIcons();
+            messageArea.classList.remove('hidden');
+            loadingArea.classList.add('hidden');
+            resultsArea.classList.add('hidden');
+            articleArea.classList.add('hidden');
+            triggerFadeIn(messageArea);
+        }
+
+        function showLoading() {
+            messageArea.classList.add('hidden');
+            resultsArea.classList.add('hidden');
+            articleArea.classList.add('hidden');
+            loadingArea.classList.remove('hidden');
+        }
+
+        function displayResults(query, pages) {
+            loadingArea.classList.add('hidden');
+            messageArea.classList.add('hidden');
+            articleArea.classList.add('hidden');
+            resultsArea.classList.remove('hidden');
+            
+            triggerFadeIn(resultsArea);
+            
+            lastSearchQuery = query;
+            resultsTitle.textContent = `「${query}」の検索結果 (${pages.length}件)`;
+            resultsGrid.innerHTML = '';
+
+            pages.forEach((page, index) => {
+                const extract = page.extract ? page.extract : '要約がありません。';
+                const card = document.createElement('a');
+                card.href = "#";
+                card.dataset.pageid = page.pageid;
+                card.dataset.title = page.title;
+                card.className = 'search-result-card block bg-white p-4 sm:p-5 rounded-xl sm:rounded-2xl shadow-sm border border-slate-100 active:bg-slate-50 hover:shadow-md hover:border-blue-200 transition-all group fade-in flex flex-col h-full cursor-pointer';
+                card.style.animationDelay = `${index * 0.05}s`;
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between mb-2 gap-2">
+                        <h3 class="text-base sm:text-lg font-bold text-blue-700 group-hover:text-blue-500 transition-colors line-clamp-2 leading-tight">${page.title}</h3>
+                        <i data-lucide="book-open" class="w-4 h-4 text-slate-300 group-hover:text-blue-400 flex-shrink-0 mt-0.5"></i>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-600 line-clamp-3 leading-relaxed flex-1">${extract}</p>
+                    <div class="mt-3 pt-3 border-t border-slate-50 text-[11px] sm:text-xs text-slate-400 flex items-center justify-between">
+                        <span>タップして読む</span>
+                        <i data-lucide="chevron-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                    </div>
+                `;
+                resultsGrid.appendChild(card);
+            });
+            lucide.createIcons();
+            pushHistory({ type: 'search', query: query, html: resultsGrid.innerHTML, count: pages.length });
+        }
+
+        resultsGrid.addEventListener('click', (e) => {
+            const card = e.target.closest('.search-result-card');
+            if (card) {
+                e.preventDefault();
+                fetchAndDisplayArticle(card.dataset.pageid, card.dataset.title);
+            }
+        });
+
+        searchForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const query = searchInput.value.trim();
+            if (!query) return;
+
+            searchInput.blur(); // モバイルのキーボードを閉じる
+            showLoading();
+
+            try {
+                const pages = await searchWikipedia(query);
+                if (pages.length === 0) {
+                    showMessage('search-x', '見つかりませんでした', `「${query}」に関する記事は見つかりませんでした。`);
+                } else {
+                    displayResults(query, pages);
+                }
+            } catch (error) {
+                showMessage('alert-circle', 'エラーが発生しました', 'データの取得に失敗しました。');
+            }
+        });
+
+        // --- 記事詳細取得機能 ---
+        async function fetchAndDisplayArticle(pageid, title = null) {
+            showLoading();
+            let url = '';
+            if (pageid && pageid !== "undefined") {
+                url = `https://ja.wikipedia.org/w/api.php?action=parse&pageid=${pageid}&format=json&origin=*&disableeditsection=true`;
+            } else if (title) {
+                url = `https://ja.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(title)}&format=json&origin=*&disableeditsection=true`;
+            }
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                if (data.error) throw new Error(data.error.info);
+
+                loadingArea.classList.add('hidden');
+                articleArea.classList.remove('hidden');
+                triggerFadeIn(articleArea);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+
+                articleTitle.textContent = data.parse.title;
+                const transformedNode = transformArticleHTML(data.parse.text['*']);
+                articleContent.innerHTML = '';
+                articleContent.appendChild(transformedNode);
+                processArticleLinks();
+
+                pushHistory({ type: 'article', title: data.parse.title, html: articleContent.innerHTML });
+            } catch (error) {
+                console.error(error);
+                showMessage('alert-circle', 'エラー', '記事の取得に失敗しました。');
+            }
+        }
+
+        function transformArticleHTML(htmlString) {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(htmlString, 'text/html');
+            const root = doc.querySelector('.mw-parser-output') || doc.body;
+
+            const removeSelectors = [
+                '.mw-editsection', '.noprint', '.metadata', '.reference', 
+                '.navbox', '.infobox', '.toc', '.sistersitebox', 'style', 'script',
+                'table.ambox', 'table.ombox', 'table.fmbox', 'table.cmbox', 'table.tmbox',
+                '.hatnote', '.dablink', '.thumbinner > .magnify'
+            ];
+            removeSelectors.forEach(sel => {
+                root.querySelectorAll(sel).forEach(el => el.remove());
+            });
+
+            const newContainer = document.createElement('div');
+            newContainer.className = 'flex flex-col gap-4 sm:gap-6';
+
+            Array.from(root.children).forEach(child => {
+                if (child.tagName === 'P') {
+                    if (child.textContent.trim().length === 0) return;
+                    const p = document.createElement('p');
+                    p.className = 'text-slate-700 leading-loose text-[15px] sm:text-base tracking-wide';
+                    p.innerHTML = child.innerHTML;
+                    newContainer.appendChild(p);
+                } else if (child.tagName === 'H2') {
+                    const text = child.textContent.replace(/\[編集\]/g, '').trim();
+                    if (!text || text === '関連項目' || text === '外部リンク' || text === '出典' || text === '脚注') return; 
+                    const h2 = document.createElement('h2');
+                    h2.className = 'text-xl sm:text-2xl font-bold text-slate-800 mt-8 mb-2 flex items-center gap-2.5 sm:gap-3 leading-tight';
+                    h2.innerHTML = `<span class="w-1.5 sm:w-2 h-7 sm:h-8 bg-blue-500 rounded-full inline-block shrink-0"></span><span>${text}</span>`;
+                    newContainer.appendChild(h2);
+                } else if (child.tagName === 'H3') {
+                    const text = child.textContent.replace(/\[編集\]/g, '').trim();
+                    if (!text) return;
+                    const h3 = document.createElement('h3');
+                    h3.className = 'text-lg sm:text-xl font-bold text-slate-700 mt-6 mb-2 pb-2 border-b-2 border-slate-100 border-dashed';
+                    h3.innerHTML = text;
+                    newContainer.appendChild(h3);
+                } else if (child.tagName === 'UL' || child.tagName === 'OL') {
+                    const list = document.createElement(child.tagName.toLowerCase());
+                    list.className = 'bg-slate-50 p-4 sm:p-6 rounded-xl border border-slate-100 space-y-2.5 sm:space-y-3 text-slate-700 list-inside text-[15px] sm:text-base';
+                    list.style.listStyleType = child.tagName === 'UL' ? 'disc' : 'decimal';
+                    Array.from(child.children).forEach(li => {
+                        const newLi = document.createElement('li');
+                        newLi.className = 'leading-relaxed pl-1 marker:text-blue-400';
+                        newLi.innerHTML = li.innerHTML;
+                        list.appendChild(newLi);
+                    });
+                    newContainer.appendChild(list);
+                } else if (child.classList.contains('thumb') || child.classList.contains('tright') || child.classList.contains('tleft')) {
+                    const img = child.querySelector('img');
+                    const caption = child.querySelector('.thumbcaption') || child.querySelector('.gallerytext');
+                    if (img) {
+                        const figure = document.createElement('figure');
+                        figure.className = 'my-6 p-3 bg-white border border-slate-200 rounded-xl shadow-sm w-fit mx-auto max-w-full group';
+                        const newImg = document.createElement('img');
+                        let src = img.getAttribute('src');
+                        if (src && src.startsWith('//')) src = 'https:' + src;
+                        newImg.src = src;
+                        newImg.className = 'rounded-lg max-w-full h-auto mx-auto';
+                        figure.appendChild(newImg);
+                        
+                        if (caption) {
+                            const figcaption = document.createElement('figcaption');
+                            figcaption.className = 'text-[13px] text-slate-500 text-center mt-2 mb-1 px-1 leading-tight';
+                            figcaption.innerHTML = caption.innerHTML;
+                            figure.appendChild(figcaption);
+                        }
+                        newContainer.appendChild(figure);
+                    }
+                }
+            });
+            return newContainer;
+        }
+
+        function processArticleLinks() {
+            const links = articleContent.querySelectorAll('a');
+            links.forEach(link => {
+                const href = link.getAttribute('href');
+                if (!href) return;
+
+                if (href.startsWith('/wiki/')) {
+                    link.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        const title = decodeURIComponent(href.replace('/wiki/', ''));
+                        if (title.includes(':')) {
+                            window.open(`https://ja.wikipedia.org${href}`, '_blank');
+                        } else {
+                            fetchAndDisplayArticle(null, title);
+                        }
+                    });
+                } else if (!href.startsWith('#')) {
+                    link.setAttribute('target', '_blank');
+                    link.setAttribute('rel', 'noopener noreferrer');
+                }
+            });
+        }
+
+        pushHistory({ type: 'home' });
+    </script>
+</body>
+</html>
